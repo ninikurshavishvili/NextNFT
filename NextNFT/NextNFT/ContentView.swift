@@ -9,11 +9,12 @@ import SwiftUI
 
 @available(iOS 26.0, *)
 struct ContentView: View {
-    let container: AppContainer
-
+    @StateObject private var viewModel = CollectionNFTsViewModel()
+    
     var body: some View {
-        MainTabView(container: container)
-            .environment(\.imageDownloadManager, container.imageDownloadManager)
+        NavigationView {
+            MainTabView()
+        }
     }
 }
 
@@ -22,7 +23,7 @@ struct ContentView: View {
 
 #Preview {
     if #available(iOS 26.0, *) {
-        ContentView(container: AppContainer())
+        ContentView()
     } else {
         // Fallback on earlier versions
     }

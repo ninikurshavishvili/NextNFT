@@ -7,13 +7,10 @@
 
 import UIKit
 
-/// Main actor: UIPasteboard and the download manager's callbacks both live there.
-@MainActor
 protocol NFTPostDownloadActionHandling {
     func handle(action: DownloadAction, localFileURL: URL)
 }
 
-@MainActor
 final class NFTPostDownloadActionHandler: NFTPostDownloadActionHandling {
     private let authorizer: PhotoLibraryAuthorizing
 
@@ -29,8 +26,8 @@ final class NFTPostDownloadActionHandler: NFTPostDownloadActionHandling {
             UIPasteboard.general.image = image
 
         case .saveToPhotos:
-            Task {
-                guard await authorizer.requestAddOnlyAuthorization() else { return }
+            authorizer.requestAddOnlyAuthorization { granted in
+                guard granted else { return }
                 UIImageWriteToSavedPhotosAlbum(image, nil, nil, nil)
             }
         }

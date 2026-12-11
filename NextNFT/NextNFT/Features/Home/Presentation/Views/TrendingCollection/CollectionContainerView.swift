@@ -9,7 +9,6 @@ import SwiftUI
 
 struct CollectionContainerView: View {
     let collection: NFTCollection
-    let nfts: [NFT]
 
     var body: some View {
         VStack(alignment: .leading) {
@@ -40,7 +39,7 @@ struct CollectionContainerView: View {
             .padding(.horizontal)
             
             //COLLECTION LIST VIEW HERE
-                CollectionListView(nfts: nfts)
+                CollectionListView(collectionSlug: collection.collection)
                 .padding(.horizontal)
                 .padding(.bottom)
         }
@@ -71,7 +70,7 @@ struct CollectionContainerView: View {
         createdDate: "2025-10-25"
     )
     
-    CollectionContainerView(collection: sampleCollection, nfts: [])
+    CollectionContainerView(collection: sampleCollection)
         .background(AppColors.darkBackground)
 }
 

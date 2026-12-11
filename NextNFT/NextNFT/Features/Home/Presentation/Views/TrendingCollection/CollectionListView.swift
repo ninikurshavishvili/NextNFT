@@ -8,23 +8,28 @@
 import SwiftUI
 
 struct CollectionListView: View {
-    /// Loaded with the collection by `GetTrendingCollectionsUseCase`.
-    let nfts: [NFT]
+    let collectionSlug: String
+    @StateObject private var viewModel = CollectionNFTsViewModel()
 
     var body: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack {
-                ForEach(nfts) { nft in
+                ForEach(viewModel.nfts, id: \.identifier) { nft in
                     CollectionCardView(nft: nft)
                 }
             }
             .padding(.horizontal)
         }
         .padding(.vertical, 2)
+        .task {
+            if viewModel.nfts.isEmpty {
+                await viewModel.load(collectionSlug: collectionSlug)
+            }
+        }
     }
 }
 #Preview {
-    CollectionListView(nfts: [])
+    CollectionListView(collectionSlug: "azuki")
         .background(AppColors.darkBackground)
 }
 

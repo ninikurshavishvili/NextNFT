@@ -10,44 +10,34 @@ import SwiftUI
 
 struct HomeView: View {
 
-    let viewModel: HomeViewModel
-    let carouselViewModel: NFTCarouselViewModel
+    @StateObject private var viewModel = HomeViewModel()
 
     var body: some View {
         ScrollView {
             HomeHeaderView()
             NFTItemListView()
+            
+            TrendingView(collections: viewModel.collections)
 
-            TrendingView(collections: viewModel.trendingState.value ?? [])
-
-            switch viewModel.trendingState {
-            case .idle, .loading:
+            if viewModel.isLoading {
                 ProgressView("Loading collections...")
                     .foregroundStyle(.white)
                     .padding()
-            case .failed(let message):
-                Text("Error: \(message)")
+            } else if let error = viewModel.errorMessage {
+                Text("Error: \(error)")
                     .foregroundStyle(.red)
                     .padding()
-            case .loaded, .empty:
-                EmptyView()
             }
-            NFTCarouselView(viewModel: carouselViewModel)
+            NFTCarouselView()
         }
         .background(AppColors.darkBackground)
         .task {
-            await viewModel.loadIfNeeded()
+            if viewModel.collections.isEmpty {
+                await viewModel.load()
+            }
         }
-
-
+        
+        
     }
-}
-
-#Preview {
-    let container = AppContainer()
-    HomeView(
-        viewModel: container.makeHomeViewModel(),
-        carouselViewModel: container.makeNFTCarouselViewModel()
-    )
 }
 

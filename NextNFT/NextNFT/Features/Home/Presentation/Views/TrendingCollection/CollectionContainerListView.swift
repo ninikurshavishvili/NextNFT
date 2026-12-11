@@ -9,13 +9,13 @@ import SwiftUI
 
 
 struct CollectionContainerListView: View {
-    let collections: [TrendingCollection]
+    let collections: [NFTCollection]
     
     var body: some View {
         VStack(spacing: 20) {
             // create one container per collection
-            ForEach(collections.prefix(3)) { trending in
-                CollectionContainerView(collection: trending.collection, nfts: trending.nfts)
+            ForEach(collections.prefix(3)) { collection in
+                CollectionContainerView(collection: collection)
             }
 
             Button {

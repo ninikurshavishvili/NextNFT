@@ -9,8 +9,16 @@ import SwiftUI
 
 struct NFTCarouselView: View {
     
-    let viewModel: NFTCarouselViewModel
-    var collectionSlug: String = "cryptopunks"
+    @StateObject private var viewModel: NFTCarouselViewModel
+    let collectionSlug: String
+    
+    init(
+        viewModel: NFTCarouselViewModel = NFTCarouselViewModel(),
+        collectionSlug: String = "cryptopunks"
+    ) {
+        _viewModel = StateObject(wrappedValue: viewModel)
+        self.collectionSlug = collectionSlug
+    }
     
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -38,8 +46,7 @@ struct NFTCarouselView: View {
             .font(.system(.title2, design: .serif, weight: .bold))
             .padding(.horizontal)
             
-            switch viewModel.state {
-            case .idle, .loading:
+            if viewModel.isLoading {
                 HStack {
                     Spacer()
                     ProgressView()
@@ -47,40 +54,40 @@ struct NFTCarouselView: View {
                         .padding(.vertical, 40)
                     Spacer()
                 }
-            case .failed(let message):
+            } else if let error = viewModel.errorMessage {
                 HStack {
                     Spacer()
-                    Text("Failed to load NFTs: \(message)")
+                    Text("Failed to load NFTs: \(error)")
                         .foregroundColor(.red)
                         .padding()
                     Spacer()
                 }
-            case .loaded(let content):
+            } else if let collection = viewModel.collection {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 20) {
-                        ForEach(content.nfts) { nft in
+                        ForEach(viewModel.nfts) { nft in
                             // Pass both NFT and Collection to the card
                             CustomNFTCardView(
                                 nft: nft,
-                                collection: content.collection
+                                collection: collection
                             )
                         }
                     }
                     .padding(.horizontal)
                     .padding(.bottom, 12)
                 }
-            case .empty:
-                EmptyView()
             }
         }
         .task {
-            await viewModel.loadIfNeeded(for: collectionSlug)
+            if viewModel.nfts.isEmpty {
+                await viewModel.loadNFTs(for: collectionSlug)
+            }
         }
     }
 }
 
 
 #Preview {
-    NFTCarouselView(viewModel: AppContainer().makeNFTCarouselViewModel())
+    NFTCarouselView()
         .background(.darkBackground)
 }

@@ -11,13 +11,13 @@ struct CustomNFTCardView: View {
     
     let nft: NFT
     let collection: NFTCollection
-    @State private var viewModel: NFTCardViewModel
-
+    @StateObject private var viewModel: NFTCardViewModel
+    
     init(nft: NFT, collection: NFTCollection) {
         self.nft = nft
         self.collection = collection
-        _viewModel = State(
-            initialValue: NFTCardViewModel(
+        _viewModel = StateObject(
+            wrappedValue: NFTCardViewModel(
                 imageURL: nft.displayImageURL ?? nft.imageURL
             )
         )
@@ -94,9 +94,6 @@ struct CustomNFTCardView: View {
             }
         }
         .animation(.easeInOut(duration: 0.3), value: viewModel.backgroundColor)
-        .task {
-            await viewModel.loadBackgroundColor()
-        }
     }
 }
 
