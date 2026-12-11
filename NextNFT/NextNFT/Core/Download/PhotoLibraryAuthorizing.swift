@@ -7,18 +7,21 @@
 
 import Photos
 
-protocol PhotoLibraryAuthorizing: Sendable {
-    func requestAddOnlyAuthorization() async -> Bool
+protocol PhotoLibraryAuthorizing {
+    func requestAddOnlyAuthorization(completion: @escaping (Bool) -> Void)
 }
 
 final class PhotoLibraryAuthorizer: PhotoLibraryAuthorizing {
-    func requestAddOnlyAuthorization() async -> Bool {
-        let status = await PHPhotoLibrary.requestAuthorization(for: .addOnly)
-        switch status {
-        case .authorized, .limited:
-            return true
-        default:
-            return false
+    func requestAddOnlyAuthorization(completion: @escaping (Bool) -> Void) {
+        PHPhotoLibrary.requestAuthorization(for: .addOnly) { status in
+            DispatchQueue.main.async {
+                switch status {
+                case .authorized, .limited:
+                    completion(true)
+                default:
+                    completion(false)
+                }
+            }
         }
     }
 }

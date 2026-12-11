@@ -8,10 +8,10 @@
 import Foundation
 import OSLog
 
-final class GetCollectionBySlugUseCase: Sendable {
-    private let repository: NFTRepositoryProtocol
+final class GetCollectionBySlugUseCase {
+    private let repository: HomeRepositoryProtocol
     
-    init(repository: NFTRepositoryProtocol) {
+    init(repository: HomeRepositoryProtocol = HomeRepository()) {
         self.repository = repository
     }
     

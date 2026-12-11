@@ -6,35 +6,29 @@
 //
 
 import Foundation
-import Observation
 
 @MainActor
-@Observable
-final class HomeViewModel {
-    private(set) var trendingState: ViewState<[TrendingCollection]> = .idle
+final class HomeViewModel: ObservableObject {
+    @Published var collections: [NFTCollection] = []
+    @Published var isLoading = false
+    @Published var errorMessage: String?
 
-    private let getTrendingCollectionsUseCase: GetTrendingCollectionsUseCase
+    private let getCollectionsUseCase: GetCollectionsUseCase
 
-    init(getTrendingCollectionsUseCase: GetTrendingCollectionsUseCase) {
-        self.getTrendingCollectionsUseCase = getTrendingCollectionsUseCase
-    }
-
-    /// Loads on first appearance, and again after a failure or cancellation.
-    func loadIfNeeded() async {
-        guard trendingState.needsLoad else { return }
-        await load()
+    init(getCollectionsUseCase: GetCollectionsUseCase = GetCollectionsUseCase()) {
+        self.getCollectionsUseCase = getCollectionsUseCase
     }
 
     func load() async {
-        trendingState = .loading
+        isLoading = true
+        errorMessage = nil
 
         do {
-            let collections = try await getTrendingCollectionsUseCase.execute()
-            trendingState = collections.isEmpty ? .empty : .loaded(collections)
-        } catch where error.isCancellation {
-            trendingState = .idle
+            collections = try await getCollectionsUseCase.execute()
         } catch {
-            trendingState = .failed(message: error.localizedDescription)
+            errorMessage = error.localizedDescription
         }
+
+        isLoading = false
     }
 }

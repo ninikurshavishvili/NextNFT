@@ -13,10 +13,9 @@ import OSLog
 
 
 
-/// Main actor: all state lives on the main thread, and URLSession delivers
-/// delegate callbacks on the main queue (`delegateQueue: .main`).
-@MainActor
 final class NFTImageDownloadManager: NSObject, NFTImageDownloadManagerProtocol {
+    static let shared = NFTImageDownloadManager()
+
     // MARK: Dependencies
     private let fileStore: DownloadedFileStoring
     private let actionHandler: NFTPostDownloadActionHandling
@@ -80,21 +79,17 @@ final class NFTImageDownloadManager: NSObject, NFTImageDownloadManagerProtocol {
     }
 
     func observeTask(_ taskID: String) async -> AsyncStream<DownloadState> {
-        let (stream, continuation) = AsyncStream.makeStream(of: DownloadState.self)
-        continuations[taskID] = continuation
+        AsyncStream { continuation in
+            self.continuations[taskID] = continuation
 
-        if let task = activeTasks[taskID] {
-            continuation.yield(task.state)
-        }
+            if let task = self.activeTasks[taskID] {
+                continuation.yield(task.state)
+            }
 
-        // Called from whichever thread ends the stream; hop back to the main actor
-        continuation.onTermination = { [weak self] _ in
-            guard let self else { return }
-            Task { @MainActor in
+            continuation.onTermination = { @Sendable _ in
                 self.continuations.removeValue(forKey: taskID)
             }
         }
-        return stream
     }
 
     // MARK: Private - Helpers
@@ -157,49 +152,40 @@ final class NFTImageDownloadManager: NSObject, NFTImageDownloadManagerProtocol {
 }
 
 // MARK: - URLSessionDownloadDelegate
-// URLSession calls these on `delegateQueue` (.main), so `assumeIsolated` is
-// safe, and it stays synchronous: the temp file at `location` is deleted as
-// soon as `didFinishDownloadingTo` returns.
 extension NFTImageDownloadManager: URLSessionDownloadDelegate {
-    nonisolated func urlSession(
+    func urlSession(
         _ session: URLSession,
         downloadTask: URLSessionDownloadTask,
         didWriteData bytesWritten: Int64,
         totalBytesWritten: Int64,
         totalBytesExpectedToWrite: Int64
     ) {
-        MainActor.assumeIsolated {
-            guard totalBytesExpectedToWrite > 0,
-                  let taskID = taskID(for: downloadTask)
-            else { return }
+        guard totalBytesExpectedToWrite > 0,
+              let taskID = taskID(for: downloadTask)
+        else { return }
 
-            let progress = Double(totalBytesWritten) / Double(totalBytesExpectedToWrite)
-            updateProgress(taskID: taskID, progress: progress)
-        }
+        let progress = Double(totalBytesWritten) / Double(totalBytesExpectedToWrite)
+        updateProgress(taskID: taskID, progress: progress)
     }
 
-    nonisolated func urlSession(
+    func urlSession(
         _ session: URLSession,
         downloadTask: URLSessionDownloadTask,
         didFinishDownloadingTo location: URL
     ) {
-        MainActor.assumeIsolated {
-            guard let taskID = taskID(for: downloadTask) else { return }
-            completeDownload(taskID: taskID, tempLocation: location)
-        }
+        guard let taskID = taskID(for: downloadTask) else { return }
+        completeDownload(taskID: taskID, tempLocation: location)
     }
 
-    nonisolated func urlSession(
+    func urlSession(
         _ session: URLSession,
         task: URLSessionTask,
         didCompleteWithError error: Error?
     ) {
-        MainActor.assumeIsolated {
-            guard let error,
-                  let taskID = taskID(for: task)
-            else { return }
+        guard let error,
+              let taskID = taskID(for: task)
+        else { return }
 
-            failDownload(taskID: taskID, error: error)
-        }
+        failDownload(taskID: taskID, error: error)
     }
 }

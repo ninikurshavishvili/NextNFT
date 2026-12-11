@@ -5,10 +5,10 @@
 //  Created by Nino Kurshavishvili on 02.01.26.
 //
 
-final class SearchNFTsUseCase: Sendable {
+final class SearchNFTsUseCase {
     private let repository: SearchRepositoryProtocol
 
-    init(repository: SearchRepositoryProtocol) {
+    init(repository: SearchRepositoryProtocol = SearchRepository()) {
         self.repository = repository
     }
 

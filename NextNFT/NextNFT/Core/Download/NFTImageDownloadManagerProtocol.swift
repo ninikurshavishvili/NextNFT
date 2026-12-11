@@ -7,8 +7,7 @@
 
 import Foundation
 
-@MainActor
-protocol NFTImageDownloadManagerProtocol: AnyObject, Sendable {
+protocol NFTImageDownloadManagerProtocol {
     func startDownload(nft: NFT, action: DownloadAction) -> String
     func cancelDownload(taskID: String)
     func getProgress(for taskID: String) -> Double?
